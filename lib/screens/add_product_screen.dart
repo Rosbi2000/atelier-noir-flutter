@@ -21,7 +21,17 @@ class _AddProductScreenState extends State<AddProductScreen> {
   static const Color _obsidian = Color(0xFF09090B);
   static const Color _softGray = Color(0xFFF4F4F5);
   static const Color _hairlineBorder = Color(0xFFE4E4E7);
-  static const List<String> _taillesDisponibles = ['S', 'M', 'L', 'XL'];
+  static const List<String> _vetementSizes = ['S', 'M', 'L', 'XL', 'XXL'];
+  static const List<String> _chaussureSizes = [
+    '38',
+    '39',
+    '40',
+    '41',
+    '42',
+    '43',
+    '44',
+    '45',
+  ];
 
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final TextEditingController _nomController = TextEditingController();
@@ -32,7 +42,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
 
   late final List<String> _categoriesDisponibles;
   late String _selectedCategorie;
-  final Set<String> _selectedTailles = {'S', 'M', 'L', 'XL'};
+  final Set<String> _selectedTailles = {};
 
   XFile? _selectedImage;
   Uint8List? _imageBytes;
@@ -40,12 +50,20 @@ class _AddProductScreenState extends State<AddProductScreen> {
   bool _showImageError = false;
   bool _showSizesError = false;
 
+  bool get _isChaussures => _selectedCategorie.toLowerCase() == 'chaussures';
+
+  List<String> get _taillesDisponibles =>
+      _isChaussures ? _chaussureSizes : _vetementSizes;
+
   @override
   void initState() {
     super.initState();
     _categoriesDisponibles =
         Product.categories.where((c) => c != 'Tous').toList();
     _selectedCategorie = _categoriesDisponibles.first;
+    _selectedTailles.addAll(
+      _isChaussures ? const ['40', '41', '42'] : const ['M', 'L'],
+    );
   }
 
   @override
@@ -448,14 +466,35 @@ class _AddProductScreenState extends State<AddProductScreen> {
                         onChanged: _isSubmitting
                             ? null
                             : (value) {
-                                if (value != null) {
-                                  setState(() => _selectedCategorie = value);
+                                if (value == null ||
+                                    value == _selectedCategorie) {
+                                  return;
                                 }
+                                setState(() {
+                                  final bool wasChaussures = _isChaussures;
+                                  _selectedCategorie = value;
+                                  final bool isNowChaussures = _isChaussures;
+
+                                  if (wasChaussures != isNowChaussures) {
+                                    _selectedTailles
+                                      ..clear()
+                                      ..addAll(
+                                        isNowChaussures
+                                            ? const ['40', '41', '42']
+                                            : const ['M', 'L'],
+                                      );
+                                    _showSizesError = false;
+                                  }
+                                });
                               },
                       ),
 
                       const SizedBox(height: 18),
-                      _buildLabel('Tailles disponibles'),
+                      _buildLabel(
+                        _isChaussures
+                            ? 'Pointures disponibles'
+                            : 'Tailles disponibles',
+                      ),
                       Wrap(
                         spacing: 10,
                         runSpacing: 10,
@@ -515,11 +554,13 @@ class _AddProductScreenState extends State<AddProductScreen> {
                         }).toList(),
                       ),
                       if (_showSizesError)
-                        const Padding(
-                          padding: EdgeInsets.only(top: 6, left: 4),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6, left: 4),
                           child: Text(
-                            'Sélectionnez au moins une taille disponible.',
-                            style: TextStyle(
+                            _isChaussures
+                                ? 'Sélectionnez au moins une pointure disponible.'
+                                : 'Sélectionnez au moins une taille disponible.',
+                            style: const TextStyle(
                               fontSize: 12,
                               color: Color(0xFFDC2626),
                             ),
